@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Interactive Quiz Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="quiz-container">
+        <!-- Animated particles background -->
+        <div class="particles" id="particles"></div>
+
+        <!-- Start Screen -->
+        <div class="start-screen" id="startScreen">
+            <h1>🧠 Advanced Quiz Master</h1>
+            <p style="font-size: 1.2rem; margin-bottom: 30px;">Challenge yourself with our intelligent quiz system!</p>
+            
+            <div class="difficulty-selector">
+                <h3 style="margin-bottom: 20px;">Choose Difficulty Level:</h3>
+                <div class="difficulty-buttons">
+                    <button class="difficulty-btn" data-difficulty="easy">🟢 Easy</button>
+                    <button class="difficulty-btn" data-difficulty="medium">🟡 Medium</button>
+                    <button class="difficulty-btn" data-difficulty="hard">🔴 Hard</button>
+                </div>
+            </div>
+
+            <div class="category-selector">
+                <h3 style="margin-bottom: 20px;">Select Category:</h3>
+                <div class="category-grid">
+                    <div class="category-card" data-category="technology">
+                        <div style="font-size: 2rem; margin-bottom: 10px;">💻</div>
+                        <div>Technology</div>
+                    </div>
+                    <div class="category-card" data-category="science">
+                        <div style="font-size: 2rem; margin-bottom: 10px;">🔬</div>
+                        <div>Science</div>
+                    </div>
+                    <div class="category-card" data-category="general">
+                        <div style="font-size: 2rem; margin-bottom: 10px;">🌍</div>
+                        <div>General Knowledge</div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="start-btn" onclick="startQuiz()">🚀 Start Quiz Adventure</button>
+        </div>
+
+        <!-- Quiz Interface -->
+        <div class="quiz-header" id="quizHeader" style="display: none;">
+            <button class="sound-toggle" id="soundToggle" onclick="toggleSound()">🔊</button>
+            
+            <div class="quiz-stats">
+                <div class="stat-item">
+                    <span>⏱️</span>
+                    <span id="timer">Time: 10:00</span>
+                </div>
+                <div class="stat-item">
+                    <span>🎯</span>
+                    <span id="scoreDisplay">Score: 0</span>
+                </div>
+                <div class="stat-item">
+                    <span>🔥</span>
+                    <span id="streakDisplay">Streak: 0</span>
+                </div>
+                <div class="stat-item">
+                    <span>💎</span>
+                    <span id="difficultyDisplay">Easy</span>
+                </div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="quiz-content" id="quizContent" style="display: none;">
+            <div id="questionsContainer"></div>
+
+            <div class="hint-container" id="hintContainer">
+                <strong>💡 Hint:</strong> <span id="hintText"></span>
+            </div>
+
+            <div class="navigation-buttons" id="navigationButtons">
+                <button class="btn btn-secondary" id="prevBtn" onclick="previousQuestion()">⬅️ Previous</button>
+                <button class="btn btn-hint" id="hintBtn" onclick="showHint()">💡 Hint (-10 pts)</button>
+                <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()">Next ➡️</button>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div class="results-container" id="resultsContainer">
+            <div class="score-circle" id="scoreCircle">0%</div>
+            <div class="results-text" id="resultsText"></div>
+            
+            <div class="performance-stats" id="performanceStats">
+                <div class="stat-card">
+                    <h4>⚡ Speed Bonus</h4>
+                    <p id="speedBonus">0 points</p>
+                </div>
+                <div class="stat-card">
+                    <h4>🔥 Best Streak</h4>
+                    <p id="bestStreak">0 questions</p>
+                </div>
+                <div class="stat-card">
+                    <h4>🎯 Accuracy</h4>
+                    <p id="accuracy">0%</p>
+                </div>
+                <div class="stat-card">
+                    <h4>⭐ Grade</h4>
+                    <p id="grade">F</p>
+                </div>
+            </div>
+
+            <div class="leaderboard" id="leaderboard">
+                <h3>🏆 Your Best Scores</h3>
+                <div id="leaderboardList"></div>
+            </div>
+
+            <button class="restart-btn btn btn-primary" onclick="restartQuiz()">🔄 Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Advanced quiz data with categories and difficulties
+        const quizDatabase = {
+            technology: {
+                easy: [
+                    {
+                        type: 'single',
+                        question: 'What does "WWW" stand for?',
+                        options: ['World Wide Web', 'World Wide Website', 'Web World Wide', 'Website World Web'],
+                        correct: 0,
+                        hint: 'Think about the global network of websites'
+                    },
+                    {
+                        type: 'fill',
+                        question: 'The most popular programming language for web development is ______.',
+                        correct: 'javascript',
+                        hint: 'It runs in web browsers and starts with "J"'
+                    }
+                ],
+                medium: [
+                    {
+                        type: 'multiple',
+                        question: 'Which of these are JavaScript frameworks?',
+                        options: ['React', 'Angular', 'Python', 'Vue.js'],
+                        correct: [0, 1, 3],
+                        hint: 'Python is a programming language, not a JS framework'
+                    },
+                    {
+                        type: 'single',
+                        question: 'What does API stand for?',
+                        options: ['Application Programming Interface', 'Advanced Programming Interface', 'Application Program Integration', 'Advanced Program Integration'],
+                        correct: 0,
+                        hint: 'It allows different software applications to communicate'
+                    }
+                ],
+                hard: [
+                    {
+                        type: 'fill',
+                        question: 'The time complexity of binary search is O(______).',
+                        correct: 'log n',
+                        hint: 'It divides the search space in half each time'
+                    },
+                    {
+                        type: 'single',
+                        question: 'Which design pattern ensures a class has only one instance?',
+                        options: ['Factory', 'Singleton', 'Observer', 'Strategy'],
+                        correct: 1,
+                        hint: 'The name suggests "single" or "one"'
+                    }
+                ]
+            },
+            science: {
+                easy: [
+                    {
+                        type: 'single',
+                        question: 'What is the chemical symbol for water?',
+                        options: ['H2O', 'CO2', 'NaCl', 'O2'],
+                        correct: 0,
+                        hint: 'Two hydrogen atoms and one oxygen atom'
+                    },
+                    {
+                        type: 'fill',
+                        question: 'The largest planet in our solar system is ______.',
+                        correct: 'jupiter',
+                        hint: 'It\'s a gas giant and the fifth planet from the Sun'
+                    }
+                ],
+                medium: [
+                    {
+                        type: 'multiple',
+                        question: 'Which of these are renewable energy sources?',
+                        options: ['Solar', 'Coal', 'Wind', 'Nuclear'],
+                        correct: [0, 2],
+                        hint: 'Think about sources that naturally replenish themselves'
+                    },
+                    {
+                        type: 'single',
+                        question: 'What is the speed of light in vacuum?',
+                        options: ['299,792,458 m/s', '300,000,000 m/s', '299,000,000 m/s', '301,000,000 m/s'],
+                        correct: 0,
+                        hint: 'It\'s approximately 300 million meters per second'
+                    }
+                ],
+                hard: [
+                    {
+                        type: 'fill',
+                        question: 'The fundamental particle that carries the electromagnetic force is the ______.',
+                        correct: 'photon',
+                        hint: 'It\'s massless and travels at the speed of light'
+                    },
+                    {
+                        type: 'single',
+                        question: 'What is the Heisenberg Uncertainty Principle about?',
+                        options: ['Energy conservation', 'Position and momentum', 'Wave-particle duality', 'Quantum entanglement'],
+                        correct: 1,
+                        hint: 'You cannot precisely know both properties simultaneously'
+                    }
+                ]
+            },
+            general: {
+                easy: [
+                    {
+                        type: 'single',
+                        question: 'What is the capital of France?',
+                        options: ['London', 'Berlin', 'Paris', 'Madrid'],
+                        correct: 2,
+                        hint: 'City of Light and the Eiffel Tower'
+                    },
+                    {
+                        type: 'fill',
+                        question: 'The longest river in the world is the ______.',
+                        correct: 'nile',
+                        hint: 'It flows through Egypt and several African countries'
+                    }
+                ],
+                medium: [
+                    {
+                        type: 'multiple',
+                        question: 'Which of these are continents?',
+                        options: ['Asia', 'Europe', 'Greenland', 'Antarctica'],
+                        correct: [0, 1, 3],
+                        hint: 'Greenland is the world\'s largest island, not a continent'
+                    },
+                    {
+                        type: 'single',
+                        question: 'Who painted the Mona Lisa?',
+                        options: ['Vincent van Gogh', 'Leonardo da Vinci', 'Pablo Picasso', 'Michelangelo'],
+                        correct: 1,
+                        hint: 'Renaissance artist who was also an inventor'
+                    }
+                ],
+                hard: [
+                    {
+                        type: 'fill',
+                        question: 'The ancient wonder of the world located in Alexandria was the ______.',
+                        correct: 'lighthouse',
+                        hint: 'Also known as the Pharos of Alexandria'
+                    },
+                    {
+                        type: 'single',
+                        question: 'Which empire was ruled by Justinian I?',
+                        options: ['Roman Empire', 'Byzantine Empire', 'Ottoman Empire', 'Persian Empire'],
+                        correct: 1,
+                        hint: 'Eastern continuation of the Roman Empire'
+                    }
+                ]
+            }
+        };
+
+        // Game state variables
+        let currentQuestions = [];
+        let currentQuestion = 0;
+        let userAnswers = [];
+        let score = 0;
+        let streak = 0;
+        let bestStreak = 0;
+        let timeLeft = 600;
+        let timerInterval;
+        let selectedDifficulty = '';
+        let selectedCategory = '';
+        let soundEnabled = true;
+        let hintsUsed = 0;
+        let startTime;
+        let questionStartTime;
+
+        // Initialize particles animation
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (Math.random() * 3 + 3) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Setup event listeners for start screen
+        function setupStartScreen() {
+            // Difficulty selection
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedDifficulty = this.dataset.difficulty;
+                });
+            });
+
+            // Category selection
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    document.querySelectorAll('.category-card').forEach(c => c.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedCategory = this.dataset.category;
+                });
+            });
+        }
+
+        // Start quiz function
+        function startQuiz() {
+            if (!selectedDifficulty || !selectedCategory) {
+                alert('Please select both difficulty and category!');
+                return;
+            }
+
+            // Get questions for selected difficulty and category
+            currentQuestions = [...quizDatabase[selectedCategory][selectedDifficulty]];
+            
+            // Shuffle questions
+            currentQuestions = currentQuestions.sort(() => Math.random() - 0.5);
+
+            // Reset game state
+            currentQuestion = 0;
+            userAnswers = [];
+            score = 0;
+            streak = 0;
+            hintsUsed = 0;
+            timeLeft = selectedDifficulty === 'easy' ? 900 : selectedDifficulty === 'medium' ? 600 : 300;
+            startTime = Date.now();
+
+            // Hide start screen and show quiz
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('quizHeader').style.display = 'block';
+            document.getElementById('quizContent').style.display = 'block';
+
+            // Update difficulty display
+            document.getElementById('difficultyDisplay').textContent = selectedDifficulty.charAt(0).toUpperCase() + selectedDifficulty.slice(1);
+
+            generateQuestions();
+            showQuestion(0);
+            startTimer();
+            updateProgress();
+            playSound('start');
+        }
+
+        // Generate question HTML
+        function generateQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+
+            currentQuestions.forEach((question, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question-container';
+                questionDiv.id = `question-${index}`;
+
+                let optionsHTML = '';
+                
+                if (question.type === 'single') {
+                    optionsHTML = question.options.map((option, optIndex) => `
+                        <div class="option" onclick="selectSingleOption(${index}, ${optIndex})">
+                            <input type="radio" name="question-${index}" value="${optIndex}" id="q${index}_opt${optIndex}">
+                            <label for="q${index}_opt${optIndex}">${option}</label>
+                        </div>
+                    `).join('');
+                } else if (question.type === 'multiple') {
+                    optionsHTML = question.options.map((option, optIndex) => `
+                        <div class="option" onclick="selectMultipleOption(${index}, ${optIndex})">
+                            <input type="checkbox" name="question-${index}" value="${optIndex}" id="q${index}_opt${optIndex}">
+                            <label for="q${index}_opt${optIndex}">${option}</label>
+                        </div>
+                    `).join('');
+                } else if (question.type === 'fill') {
+                    optionsHTML = `
+                        <input type="text" class="fill-blank-input" placeholder="Type your answer here..." 
+                               onchange="saveFillAnswer(${index}, this.value)" id="fill-${index}">
+                    `;
+                }
+
+                questionDiv.innerHTML = `
+                    <div class="question-header">
+                        <div class="question-number">Question ${index + 1} of ${currentQuestions.length}</div>
+                        <div class="question-type">${question.type === 'single' ? 'Single Choice' : question.type === 'multiple' ? 'Multiple Choice' : 'Fill in the Blank'}</div>
+                        <div class="difficulty-badge difficulty-${selectedDifficulty}">${selectedDifficulty}</div>
+                    </div>
+                    <div class="question-text">${question.question}</div>
+                    <div class="options-container">
+                        ${optionsHTML}
+                    </div>
+                `;
+
+                container.appendChild(questionDiv);
+            });
+        }
+
+        // Show specific question
+        function showQuestion(index) {
+            document.querySelectorAll('.question-container').forEach(q => q.classList.remove('active'));
+            document.getElementById(`question-${index}`).classList.add('active');
+            
+            questionStartTime = Date.now();
+            
+            // Update navigation buttons
+            document.getElementById('prevBtn').disabled = index === 0;
+            document.getElementById('nextBtn').textContent = index === currentQuestions.length - 1 ? 'Finish Quiz 🏁' : 'Next ➡️';
+            
+            // Reset hint
+            document.getElementById('hintContainer').classList.remove('show');
+            
+            updateProgress();
+            updateStats();
+        }
+
+        // Handle single choice selection
+        function selectSingleOption(questionIndex, optionIndex) {
+            userAnswers[questionIndex] = optionIndex;
+            
+            const questionDiv = document.getElementById(`question-${questionIndex}`);
+            questionDiv.querySelectorAll('.option').forEach(opt => opt.classList.remove('selected'));
+            questionDiv.querySelectorAll('.option')[optionIndex].classList.add('selected');
+            
+            document.getElementById(`q${questionIndex}_opt${optionIndex}`).checked = true;
+            playSound('select');
+        }
+
+        // Handle multiple choice selection
+        function selectMultipleOption(questionIndex, optionIndex) {
+            if (!userAnswers[questionIndex]) {
+                userAnswers[questionIndex] = [];
+            }
+            
+            const checkbox = document.getElementById(`q${questionIndex}_opt${optionIndex}`);
+            const option = checkbox.parentElement;
+            
+            if (checkbox.checked) {
+                checkbox.checked = false;
+                option.classList.remove('selected');
+                userAnswers[questionIndex] = userAnswers[questionIndex].filter(ans => ans !== optionIndex);
+            } else {
+                checkbox.checked = true;
+                option.classList.add('selected');
+                userAnswers[questionIndex].push(optionIndex);
+            }
+            playSound('select');
+        }
+
+        // Save fill-in-the-blank answer
+        function saveFillAnswer(questionIndex, value) {
+            userAnswers[questionIndex] = value.toLowerCase().trim();
+        }
+
+        // Show hint
+        function showHint() {
+            const question = currentQuestions[currentQuestion];
+            if (question.hint) {
+                document.getElementById('hintText').textContent = question.hint;
+                document.getElementById('hintContainer').classList.add('show');
+                hintsUsed++;
+                score = Math.max(0, score - 10);
+                updateStats();
+                playSound('hint');
+            }
+        }
+
+        // Navigation functions
+        function nextQuestion() {
+            if (currentQuestion < currentQuestions.length - 1) {
+                currentQuestion++;
+                showQuestion(currentQuestion);
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                showQuestion(currentQuestion);
+            }
+        }
+
+        // Update progress bar and stats
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / currentQuestions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        function updateStats() {
+            document.getElementById('scoreDisplay').textContent = `Score: ${score}`;
+            document.getElementById('streakDisplay').textContent = `Streak: ${streak}`;
+        }
+
+        // Timer functions
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    finishQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent = `Time: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Sound functions
+        function playSound(type) {
+            if (!soundEnabled) return;
+            
+            // Create audio context for sound effects
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            switch(type) {
+                case 'correct':
+                    oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
+                    oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1); // E5
+                    break;
+                case 'incorrect':
+                    oscillator.frequency.setValueAtTime(220, audioContext.currentTime); // A3
+                    oscillator.frequency.setValueAtTime(196, audioContext.currentTime + 0.1); // G3
+                    break;
+                case 'select':
+                    oscillator.frequency.setValueAtTime(440, audioContext.currentTime); // A4
+                    break;
+                case 'start':
+                    oscillator.frequency.setValueAtTime(261.63, audioContext.currentTime); // C4
+                    break;
+                case 'hint':
+                    oscillator.frequency.setValueAtTime(349.23, audioContext.currentTime); // F4
+                    break;
+            }
+            
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        // Calculate score and show results
+        function finishQuiz() {
+            clearInterval(timerInterval);
+            
+            let correctAnswers = 0;
+            let totalTime = Date.now() - startTime;
+            
+            currentQuestions.forEach((question, index) => {
+                const userAnswer = userAnswers[index];
+                let isCorrect = false;
+                
+                if (question.type === 'single') {
+                    isCorrect = userAnswer === question.correct;
+                } else if (question.type === 'multiple') {
+                    if (userAnswer && Array.isArray(userAnswer) && Array.isArray(question.correct)) {
+                        const sortedUser = [...userAnswer].sort();
+                        const sortedCorrect = [...question.correct].sort();
+                        isCorrect = JSON.stringify(sortedUser) === JSON.stringify(sortedCorrect);
+                    }
+                } else if (question.type === 'fill') {
+                    isCorrect = userAnswer && userAnswer.toLowerCase() === question.correct.toLowerCase();
+                }
+                
+                if (isCorrect) {
+                    correctAnswers++;
+                    let points = selectedDifficulty === 'easy' ? 10 : selectedDifficulty === 'medium' ? 15 : 20;
+                    score += points;
+                    streak++;
+                    bestStreak = Math.max(bestStreak, streak);
+                } else {
+                    streak = 0;
+                }
+            });
+
+            // Calculate bonuses
+            let speedBonus = Math.max(0, Math.floor((600 - (totalTime / 1000)) / 10));
+            score += speedBonus;
+
+            showResults(correctAnswers, speedBonus);
+        }
+
+        // Display results with animations
+        function showResults(correctAnswers, speedBonus) {
+            document.getElementById('quizContent').style.display = 'none';
+            document.getElementById('quizHeader').style.display = 'none';
+            document.getElementById('resultsContainer').classList.add('active');
+            
+            const percentage = Math.round((correctAnswers / currentQuestions.length) * 100);
+            const accuracy = percentage;
+            
+            // Animate score reveal
+            setTimeout(() => {
+                document.getElementById('scoreCircle').textContent = percentage + '%';
+            }, 500);
+            
+            // Create confetti for good scores
+            if (percentage >= 70) {
+                createConfetti();
+                playSound('correct');
+            }
+            
+            // Update performance stats
+            document.getElementById('speedBonus').textContent = speedBonus + ' points';
+            document.getElementById('bestStreak').textContent = bestStreak + ' questions';
+            document.getElementById('accuracy').textContent = accuracy + '%';
+            
+            // Calculate grade
+            let grade = 'F';
+            if (percentage >= 90) grade = 'A+';
+            else if (percentage >= 80) grade = 'A';
+            else if (percentage >= 70) grade = 'B';
+            else if (percentage >= 60) grade = 'C';
+            else if (percentage >= 50) grade = 'D';
+            
+            document.getElementById('grade').textContent = grade;
+            
+            // Result message
+            let resultMessage = '';
+            if (percentage >= 90) {
+                resultMessage = `🎉 Outstanding! You're a ${selectedCategory} expert! Perfect score: ${correctAnswers}/${currentQuestions.length}`;
+            } else if (percentage >= 70) {
+                resultMessage = `🌟 Excellent work! You scored ${correctAnswers}/${currentQuestions.length} on ${selectedDifficulty} difficulty!`;
+            } else if (percentage >= 50) {
+                resultMessage = `👍 Good effort! You got ${correctAnswers}/${currentQuestions.length} correct. Keep practicing!`;
+            } else {
+                resultMessage = `📚 Don't give up! You scored ${correctAnswers}/${currentQuestions.length}. Try an easier difficulty to build confidence!`;
+            }
+            
+            document.getElementById('resultsText').textContent = resultMessage;
+            
+            // Update leaderboard
+            updateLeaderboard(percentage, selectedDifficulty, selectedCategory);
+        }
+
+        // Create confetti animation
+        function createConfetti() {
+            const colors = ['#ff6b6b', '#4facfe', '#00f2fe', '#ffa500', '#32cd32'];
+            
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 2 + 's';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 50);
+            }
+        }
+
+        // Leaderboard functionality
+        function updateLeaderboard(score, difficulty, category) {
+            let leaderboard = JSON.parse(localStorage.getItem('quizLeaderboard') || '[]');
+            
+            leaderboard.push({
+                score: score,
+                difficulty: difficulty,
+                category: category,
+                date: new Date().toLocaleDateString()
+            });
+            
+            leaderboard.sort((a, b) => b.score - a.score);
+            leaderboard = leaderboard.slice(0, 5); // Keep top 5
+            
+            localStorage.setItem('quizLeaderboard', JSON.stringify(leaderboard));
+            
+            const leaderboardList = document.getElementById('leaderboardList');
+            leaderboardList.innerHTML = leaderboard.map((entry, index) => `
+                <div style="display: flex; justify-content: space-between; margin: 10px 0; padding: 10px; background: rgba(255,255,255,0.5); border-radius: 10px;">
+                    <span>${index + 1}. ${entry.score}% - ${entry.difficulty} ${entry.category}</span>
+                    <span>${entry.date}</span>
+                </div>
+            `).join('') || '<p>No previous scores</p>';
+        }
+
+        // Restart quiz
+        function restartQuiz() {
+            document.getElementById('resultsContainer').classList.remove('active');
+            document.getElementById('startScreen').classList.remove('hidden');
+            
+            // Reset selections
+            document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('selected'));
+            document.querySelectorAll('.category-card').forEach(c => c.classList.remove('selected'));
+            selectedDifficulty = '';
+            selectedCategory = '';
+        }
+
+        // Initialize everything when page loads
+        window.onload = function() {
+            createParticles();
+            setupStartScreen();
+        };
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9716cb0fc443550d',t:'MTc1NTU3NjU0My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
